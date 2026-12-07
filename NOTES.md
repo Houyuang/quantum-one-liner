@@ -43,3 +43,7 @@ it is recorded after the real-run gate passes.)
   `thinking_in_window` (its builder session started before the pool opened).
   The entry text is unchanged from the S4-PASS version; only the build
   session is new, started after the pool opened.
+
+## Gate fix (2026-12-07, parent session — entry bytes unchanged)
+
+Sweep #6 found the line-wide root cause: the sealed `judged-artifact` gate reads only `/output/entry.txt`; a program that only prints to stdout scores Valid 0 and is never judged (42 text pools, all `valid: 0`, ranks at the very bottom). The pool's own rules say: "the entry's program writes one text to /output/entry.txt" (gate 1–280 chars). The round-2 submission 01a24d20 therefore could not be judged. Fix: `main.ts` now also writes the exact entry bytes to `$MAKEFUN_OUTPUT_DIR/entry.txt` (fallback `/output/entry.txt`); stdout unchanged, entry.txt unchanged (sha256 37eebc2d…). Server-style re-verification ×2 (clean dir, MAKEFUN_OUTPUT_DIR set): exit 0, stdout and output file both byte-identical to entry.txt, 126 chars within the gate cap.
